@@ -8,29 +8,44 @@ guard CommandLine.arguments.count == 2 else {
     exit(64)
 }
 
-let pmsetArguments: [String]
+// Fork behavior: "on"/"off" also pin the battery display-sleep timer so the
+// display never sleeps while work is protected and returns to a 1-minute
+// timeout otherwise. Modes stay fixed so the sudoers rule is unchanged.
+let pmsetInvocations: [[String]]
 switch CommandLine.arguments[1] {
 case "on":
-    pmsetArguments = ["-a", "disablesleep", "1"]
+    pmsetInvocations = [
+        ["-a", "disablesleep", "1"],
+        ["-b", "displaysleep", "0"]
+    ]
 case "off":
-    pmsetArguments = ["-a", "disablesleep", "0"]
+    pmsetInvocations = [
+        ["-a", "disablesleep", "0"],
+        ["-b", "displaysleep", "1"]
+    ]
 case "display-sleep":
-    pmsetArguments = ["displaysleepnow"]
+    pmsetInvocations = [["displaysleepnow"]]
 default:
     FileHandle.standardError.write(Data(usage.utf8))
     exit(64)
 }
 
-let process = Process()
-process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
-process.arguments = pmsetArguments
+for pmsetArguments in pmsetInvocations {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+    process.arguments = pmsetArguments
 
-do {
-    try process.run()
-    process.waitUntilExit()
-    exit(process.terminationStatus)
-} catch {
-    let message = "capsomnia-pmset: could not run /usr/bin/pmset: \(error)\n"
-    FileHandle.standardError.write(Data(message.utf8))
-    exit(70)
+    do {
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            exit(process.terminationStatus)
+        }
+    } catch {
+        let message = "capsomnia-pmset: could not run /usr/bin/pmset: \(error)\n"
+        FileHandle.standardError.write(Data(message.utf8))
+        exit(70)
+    }
 }
+
+exit(0)

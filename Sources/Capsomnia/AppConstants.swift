@@ -142,6 +142,7 @@ private enum PreferenceKey {
     static let displaySleepOnLidClose = "DisplaySleepOnLidClose"
     static let didCompleteInitialSetup = "DidCompleteInitialSetup"
     static let forceWelcomeOnNextLaunch = "ForceWelcomeOnNextLaunch"
+    static let preventSleepEnabled = "PreventSleepEnabled"
 }
 
 enum Preferences {
@@ -154,7 +155,8 @@ enum Preferences {
             PreferenceKey.launchAtLogin: true,
             PreferenceKey.displaySleepOnLidClose: true,
             PreferenceKey.didCompleteInitialSetup: false,
-            PreferenceKey.forceWelcomeOnNextLaunch: false
+            PreferenceKey.forceWelcomeOnNextLaunch: false,
+            PreferenceKey.preventSleepEnabled: false
         ])
     }
 
@@ -184,6 +186,13 @@ enum Preferences {
     static var didCompleteInitialSetup: Bool {
         get { defaults.bool(forKey: PreferenceKey.didCompleteInitialSetup) }
         set { defaults.set(newValue, forKey: PreferenceKey.didCompleteInitialSetup) }
+    }
+
+    /// The momentary-switch state survives restarts and crashes so the
+    /// LaunchAgent relaunch keeps protecting a running job.
+    static var preventSleepEnabled: Bool {
+        get { defaults.bool(forKey: PreferenceKey.preventSleepEnabled) }
+        set { defaults.set(newValue, forKey: PreferenceKey.preventSleepEnabled) }
     }
 
     static func consumeForceWelcomeOnNextLaunch() -> Bool {

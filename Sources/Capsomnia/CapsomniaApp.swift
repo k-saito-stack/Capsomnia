@@ -3,6 +3,9 @@ import CoreGraphics
 import Foundation
 
 final class Capsomnia: NSObject, NSApplicationDelegate {
+    /// Fork: the key acts as a momentary switch. This persisted flag — not the
+    /// hardware Caps Lock lock state — is what drives sleep prevention.
+    private var preventSleep = false
     private var lastAppliedState: Bool?
     private var failedSleepState: Bool?
     private var nextSleepStateRetryAt = Date.distantPast
@@ -28,6 +31,7 @@ final class Capsomnia: NSObject, NSApplicationDelegate {
         }
 
         Preferences.registerDefaults()
+        preventSleep = Preferences.preventSleepEnabled
         let shouldShowInitialSetup = Preferences.consumeForceWelcomeOnNextLaunch()
             || !Preferences.didCompleteInitialSetup
 
@@ -92,10 +96,10 @@ final class Capsomnia: NSObject, NSApplicationDelegate {
         showSettingsWindow(page: currentSettingsPage())
     }
 
-    /// The state Capsomnia is acting on: the last state it applied, falling
-    /// back to the live hardware Caps Lock state before the first apply.
+    /// The state Capsomnia is acting on. In this fork the hardware Caps Lock
+    /// lock state is only a button press signal, never the source of truth.
     private var currentCapsLockState: Bool {
-        lastAppliedState ?? CGEventSource.flagsState(.hidSystemState).contains(.maskAlphaShift)
+        preventSleep
     }
 
     private func syncStatusItemVisibility() {
@@ -269,8 +273,24 @@ final class Capsomnia: NSObject, NSApplicationDelegate {
     }
 
     private func applyCurrentCapsLockState(reason: String) {
-        let flags = CGEventSource.flagsState(.hidSystemState)
-        apply(capsLockOn: flags.contains(.maskAlphaShift), reason: reason)
+        if CapsLockLockState.read() == true {
+            // A press latched the hardware lock state: treat it as a button
+            // tap, then release the lock so typing stays lowercase. At
+            // startup a leftover lock state is cleared without toggling.
+            if CapsLockLockState.write(false) {
+                if reason == "startup" {
+                    log("startup stale_caps_lock_cleared")
+                } else {
+                    preventSleep.toggle()
+                    Preferences.preventSleepEnabled = preventSleep
+                    log("\(reason) caps_lock_tap prevent_sleep=\(preventSleep ? "on" : "off")")
+                }
+            } else {
+                log("\(reason) caps_lock_clear_failed")
+            }
+        }
+
+        apply(capsLockOn: preventSleep, reason: reason)
     }
 
     private func apply(capsLockOn: Bool, reason: String) {

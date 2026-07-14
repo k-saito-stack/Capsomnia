@@ -1,4 +1,12 @@
-# Capsomnia
+# Capsomnia (fork)
+
+> **Fork changes** (k-saito-stack): Caps Lock acts as a *momentary switch* — a tap
+> toggles sleep prevention and the hardware lock state is cleared immediately, so
+> typing never comes out capitalized (the menu bar dot, not the keyboard LED,
+> shows the state). The helper's `on`/`off` modes additionally pin the battery
+> display-sleep timer (`pmset -b displaysleep 0` while preventing sleep, back to
+> `1` minute otherwise). The sudoers surface is unchanged: the same three fixed
+> helper commands.
 
 <p align="center">
   <img src="resources/CapsomniaIcon.svg" alt="Capsomnia icon" width="128" height="128">

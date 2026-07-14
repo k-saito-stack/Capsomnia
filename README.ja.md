@@ -1,4 +1,11 @@
-# Capsomnia
+# Capsomnia (フォーク版)
+
+> **フォークでの変更点** (k-saito-stack): Caps Lockを「押しボタン」として扱います。
+> タップでスリープ防止をトグルし、ハードウェアのロック状態は即座に解除されるため、
+> 大文字入力は発生しません（状態表示はキーボードLEDではなくメニューバーのドット）。
+> また、ヘルパーの `on`/`off` はバッテリー時のディスプレイスリープを併せて切り替えます
+> （防止中は `pmset -b displaysleep 0`、通常時は `1` 分）。
+> sudoersの許可範囲は本家と同一（固定3コマンドのみ）です。
 
 <p align="center">
   <img src="resources/CapsomniaIcon.svg" alt="Capsomnia icon" width="128" height="128">

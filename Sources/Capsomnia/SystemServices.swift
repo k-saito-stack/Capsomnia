@@ -1,5 +1,6 @@
 import Foundation
 import IOKit
+import IOKit.hidsystem
 
 struct LaunchAgentError: LocalizedError {
     let message: String
@@ -79,6 +80,44 @@ enum SleepStateReader {
         }
 
         return nil
+    }
+}
+
+enum CapsLockLockState {
+    /// Reads and clears the hardware Caps Lock lock state. This is what lets
+    /// the fork treat the key as a momentary switch: the press is observed,
+    /// then the lock state is reset so typing never comes out capitalized.
+    /// Unlike CGEventSource flags, the HID lock state reflects a write
+    /// immediately, so the 250ms poll never sees its own clear as a press.
+    static func read() -> Bool? {
+        withConnect { connect in
+            var state = false
+            guard IOHIDGetModifierLockState(connect, Int32(kIOHIDCapsLockState), &state) == KERN_SUCCESS else {
+                return nil
+            }
+            return state
+        } ?? nil
+    }
+
+    @discardableResult
+    static func write(_ locked: Bool) -> Bool {
+        withConnect { connect in
+            IOHIDSetModifierLockState(connect, Int32(kIOHIDCapsLockState), locked) == KERN_SUCCESS
+        } ?? false
+    }
+
+    private static func withConnect<T>(_ body: (io_connect_t) -> T) -> T? {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching(kIOHIDSystemClass))
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
+
+        var connect: io_connect_t = 0
+        guard IOServiceOpen(service, mach_task_self_, UInt32(kIOHIDParamConnectType), &connect) == KERN_SUCCESS else {
+            return nil
+        }
+        defer { IOServiceClose(connect) }
+
+        return body(connect)
     }
 }
 
