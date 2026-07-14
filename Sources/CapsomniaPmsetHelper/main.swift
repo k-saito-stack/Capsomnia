@@ -8,20 +8,23 @@ guard CommandLine.arguments.count == 2 else {
     exit(64)
 }
 
-// Fork behavior: "on"/"off" also pin the battery display-sleep timer so the
-// display never sleeps while work is protected and returns to a 1-minute
-// timeout otherwise. Modes stay fixed so the sudoers rule is unchanged.
+// Fork behavior: "on"/"off" also pin the display-sleep timers so the display
+// never sleeps while work is protected, and returns to a 1-minute timeout on
+// battery / 10 minutes on AC otherwise. Modes stay fixed so the sudoers rule
+// is unchanged.
 let pmsetInvocations: [[String]]
 switch CommandLine.arguments[1] {
 case "on":
     pmsetInvocations = [
         ["-a", "disablesleep", "1"],
-        ["-b", "displaysleep", "0"]
+        ["-b", "displaysleep", "0"],
+        ["-c", "displaysleep", "0"]
     ]
 case "off":
     pmsetInvocations = [
         ["-a", "disablesleep", "0"],
-        ["-b", "displaysleep", "1"]
+        ["-b", "displaysleep", "1"],
+        ["-c", "displaysleep", "10"]
     ]
 case "display-sleep":
     pmsetInvocations = [["displaysleepnow"]]
